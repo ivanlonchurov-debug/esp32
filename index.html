@@ -2,15 +2,15 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Weather Station</title>
+<title>Weather Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
 body {
-  font-family: Arial;
   background: #0f172a;
   color: white;
-  margin: 0;
-  padding: 20px;
+  font-family: Arial;
   text-align: center;
 }
 
@@ -19,70 +19,75 @@ body {
   padding: 15px;
   margin: 10px auto;
   border-radius: 12px;
-  max-width: 320px;
+  max-width: 350px;
 }
 
-.value {
-  font-size: 26px;
-  font-weight: bold;
+canvas {
+  max-width: 100%;
 }
 </style>
 </head>
 
 <body>
 
-<h1>🌡 Weather Station</h1>
+<h1>🌡 Weather PRO</h1>
 
 <div class="card">
-  <div>🏠 Home</div>
-  <div id="t1" class="value">--</div>
+  <div id="now"></div>
 </div>
 
 <div class="card">
-  <div>💧 Humidity</div>
-  <div id="h" class="value">--</div>
-</div>
-
-<div class="card">
-  <div>🌍 Outside</div>
-  <div id="t2" class="value">--</div>
-</div>
-
-<div class="card">
-  <div>⏰ Time (PC)</div>
-  <div id="time" class="value">--</div>
+  <canvas id="chart"></canvas>
 </div>
 
 <script>
 const channelID = 3366103;
 
-// данные с ThingSpeak
+let chart;
+
 async function loadData() {
-  const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?results=1`;
+  const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?results=20`;
 
   const res = await fetch(url);
   const data = await res.json();
-  const f = data.feeds[0];
 
-  document.getElementById("t1").innerText = f.field1 + " °C";
-  document.getElementById("h").innerText = f.field2 + " %";
-  document.getElementById("t2").innerText = f.field3 + " °C";
-}
+  const feeds = data.feeds;
 
-// время с ПК
-function updateTime() {
-  let now = new Date();
-  document.getElementById("time").innerText =
-    now.getHours() + ":" +
-    String(now.getMinutes()).padStart(2, "0") + ":" +
-    String(now.getSeconds()).padStart(2, "0");
+  let labels = [];
+  let temp = [];
+  let hum = [];
+  let out = [];
+
+  feeds.forEach(f => {
+    labels.push(f.created_at.slice(11,16));
+    temp.push(parseFloat(f.field1));
+    hum.push(parseFloat(f.field2));
+    out.push(parseFloat(f.field3));
+  });
+
+  // среднее
+  const avg = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+
+  document.getElementById("now").innerHTML =
+    `🌡 ${temp.at(-1)}°C | 💧 ${hum.at(-1)}% | 🌍 ${out.at(-1)}°C<br>
+     Avg: ${avg(temp).toFixed(1)}°C`;
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: "Home", data: temp },
+        { label: "Outside", data: out }
+      ]
+    }
+  });
 }
 
 loadData();
-setInterval(loadData, 15000);
-
-updateTime();
-setInterval(updateTime, 1000);
+setInterval(loadData, 300000);
 </script>
 
 </body>
