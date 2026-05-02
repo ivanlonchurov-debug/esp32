@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Station</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+
+.card {
+  background: #1e293b;
+  padding: 15px;
+  margin: 10px auto;
+  border-radius: 12px;
+  max-width: 320px;
+}
+
+.value {
+  font-size: 26px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🌡 Weather Station</h1>
+
+<div class="card">
+  <div>🏠 Home</div>
+  <div id="t1" class="value">--</div>
+</div>
+
+<div class="card">
+  <div>💧 Humidity</div>
+  <div id="h" class="value">--</div>
+</div>
+
+<div class="card">
+  <div>🌍 Outside</div>
+  <div id="t2" class="value">--</div>
+</div>
+
+<div class="card">
+  <div>⏰ Time (PC)</div>
+  <div id="time" class="value">--</div>
+</div>
+
+<script>
+const channelID = 3366103;
+
+// данные с ThingSpeak
+async function loadData() {
+  const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?results=1`;
+
+  const res = await fetch(url);
+  const data = await res.json();
+  const f = data.feeds[0];
+
+  document.getElementById("t1").innerText = f.field1 + " °C";
+  document.getElementById("h").innerText = f.field2 + " %";
+  document.getElementById("t2").innerText = f.field3 + " °C";
+}
+
+// время с ПК
+function updateTime() {
+  let now = new Date();
+  document.getElementById("time").innerText =
+    now.getHours() + ":" +
+    String(now.getMinutes()).padStart(2, "0") + ":" +
+    String(now.getSeconds()).padStart(2, "0");
+}
+
+loadData();
+setInterval(loadData, 15000);
+
+updateTime();
+setInterval(updateTime, 1000);
+</script>
+
+</body>
+</html>
